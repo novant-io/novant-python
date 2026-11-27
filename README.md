@@ -21,10 +21,15 @@ client = NovantClient(api_key="ak_xxx")
 proj = client.project()
 print(proj.city)        # "Richmond, VA"
 print(proj.tz)          # "New_York"
+print(proj.access)      # "read", "edit", or "control"
 
 # List assets
 for asset in client.assets():
     print(asset.name, asset.type)
+
+# List source maps and their points
+for m in client.source_maps():
+    print(m.id, m.name, m.num_bound, len(m.points))
 
 # Read current values
 for v in client.values(source_id="s.2"):

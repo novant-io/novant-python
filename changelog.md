@@ -1,6 +1,22 @@
 # Changelog
 
 ## Version 0.8 (working)
+* Add `source_maps` to list source maps and their points
+* Add `access` (`read`, `edit`, or `control`) with `can_edit` and
+  `can_control` helpers to `Project` and `OrgProject`
+* Add `props` to `Point` with all point props; `Point.schedule`,
+  `Point.mode`, and `Point.limit` are deprecated in favor of `props`
+* Add `desc` to `Point`
+* Add `err_code`, `effective_level`, and `levels` to `PointValue`
+* Add `parent_space_id`, `parent_zone_ids`, and `fed_by_asset_ids` to
+  `Asset`
+* Add `fed_by_asset_ids` to `Space`
+* Add `parent_zone_id` to `Zone`
+* Add `group`, `version`, `firmware`, `desc`, `source_map_id`, `node_id`,
+  `target_poll_freq`, and `trend_interval` to `Source`
+* Document `influx-scan` for `explorer_scan`
+* **Breaking:** Replace `Space.parent_zone_id` with `parent_zone_ids`
+  (a list); the old field was never populated by the API
 
 ## Version 0.7 (10-Nov-2026)
 * Add `import_scene` to add or update a scene from CSV (requires a Control

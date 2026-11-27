@@ -26,6 +26,7 @@ from .models import (
     SceneList,
     ScheduleList,
     SourceList,
+    SourceMapList,
     SpaceList,
     TrendData,
     ValueList,
@@ -166,6 +167,25 @@ class NovantClient:
         if bound_only:
             params["bound_only"] = "true"
         return SourceList._from_dict(self._get("/sources", params))
+
+    def source_maps(self, source_map_ids=None, proj_id=None):
+        """List source maps for this project, with their points.
+
+        A source map is a point template shared by every source bound to
+        it. Point ids within a map are local: point "2" in a map is
+        "s.7.2" on bound source "s.7".
+
+        Args:
+            source_map_ids: optional list of source map id strings to filter
+            proj_id: project id; required for org keys unless set on the client
+
+        Returns:
+            SourceMapList
+        """
+        params = self._proj_params(proj_id)
+        if source_map_ids is not None:
+            params["source_map_ids"] = ",".join(source_map_ids)
+        return SourceMapList._from_dict(self._get("/source-maps", params))
 
     ######
     # Points
@@ -431,6 +451,13 @@ class NovantClient:
                 port       TCP port for the Niagara WebService (default 443)
                 tls        use TLS as a bool; defaults to True for ports
                            ending in 443 and False otherwise
+
+            influx-scan    scan an InfluxDB instance for sources
+                ip_addr    required, IP address of the InfluxDB instance
+                credential required, name of credential used to connect
+                port       TCP port (default 8086)
+                org        optional InfluxDB organization
+                bucket     optional bucket to limit the scan to
 
             kaiterra-find  find Kaiterra sources by device identifier
                 uuids      required, list or comma separated device UDIDs

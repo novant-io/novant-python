@@ -17,6 +17,7 @@ from novant.models import (
     Space, SpaceList,
     Zone, ZoneList,
     Source, SourceList,
+    SourceMap, SourceMapList, SourceMapPoint,
     Point, PointList,
     PointValue, ValueList,
     TrendData, TrendRow,
@@ -34,6 +35,7 @@ def test_project(client):
     assert isinstance(p.area, int)
     assert isinstance(p.tz, str)
     assert isinstance(p.max_trend_years, int)
+    assert p.access in ("read", "edit", "control")
 
 
 def test_assets(client, proj_id):
@@ -89,6 +91,32 @@ def test_sources_bound_only(client, proj_id):
         assert s.bound is True
 
 
+def test_source_maps(client, proj_id):
+    res = client.source_maps()
+    assert isinstance(res, SourceMapList)
+    assert res.proj_id == proj_id
+    for m in res:
+        assert isinstance(m, SourceMap)
+        assert isinstance(m.id, str)
+        assert isinstance(m.name, str)
+        assert isinstance(m.num_bound, int)
+        for p in m:
+            assert isinstance(p, SourceMapPoint)
+            assert isinstance(p.id, str)
+            assert isinstance(p.addr, str)
+            assert isinstance(p.props, dict)
+
+
+def test_source_maps_filter(client, proj_id):
+    all_maps = client.source_maps()
+    if len(all_maps) == 0:
+        pytest.skip("no source maps in test project")
+    sid = all_maps[0].id
+    res = client.source_maps(source_map_ids=[sid])
+    assert [m.id for m in res] == [sid]
+    assert res.source_map(sid) is not None
+
+
 def test_points_by_source(client, proj_id, any_source_id):
     res = client.points(source_id=any_source_id)
     assert isinstance(res, PointList)
@@ -99,6 +127,7 @@ def test_points_by_source(client, proj_id, any_source_id):
         assert isinstance(p.id, str)
         assert isinstance(p.kind, str)
         assert isinstance(p.writable, bool)
+        assert isinstance(p.props, dict)
 
 
 def test_points_by_space(client, proj_id):

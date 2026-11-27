@@ -14,8 +14,9 @@ from .err import NovantErr
 from .models import (
     Project, OrgProject, OrgProjectList,
     Asset, AssetList, Space, SpaceList, Zone, ZoneList,
-    Source, SourceList, Point, PointList, EnumState, Ontology,
-    PointValue, ValueList, TrendRow, TrendData,
+    Source, SourceList, SourceMap, SourceMapList, SourceMapPoint,
+    Point, PointList, EnumState, Ontology,
+    PointLevel, PointValue, ValueList, TrendRow, TrendData,
     SceneMode, Scene, SceneList,
     ScheduleRule, Schedule, ScheduleList,
     ExplorerOp, ExplorerOpList,

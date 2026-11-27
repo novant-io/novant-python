@@ -63,6 +63,17 @@ class Project:
     usage: int
     capacity: int
     max_trend_years: int
+    access: str = "read"   # "read", "edit", or "control"
+
+    @property
+    def can_edit(self):
+        """True if the API key may modify project data (imports, explorer)."""
+        return _access_can_edit(self.access)
+
+    @property
+    def can_control(self):
+        """True if the API key may write to equipment (write, scenes, schedules)."""
+        return self.access == "control"
 
     @classmethod
     def _from_dict(cls, d):
@@ -75,7 +86,11 @@ class Project:
             usage=d["usage"],
             capacity=d["capacity"],
             max_trend_years=d["max_trend_years"],
+            access=d.get("access", "read"),
         )
+
+def _access_can_edit(access):
+    return access in ("edit", "control")
 
 #############################################################################
 # OrgProject / OrgProjectList
@@ -89,6 +104,17 @@ class OrgProject:
     city: str
     tz: str
     area: Optional[int] = None
+    access: str = "read"   # "read", "edit", or "control"
+
+    @property
+    def can_edit(self):
+        """True if the API key may modify project data (imports, explorer)."""
+        return _access_can_edit(self.access)
+
+    @property
+    def can_control(self):
+        """True if the API key may write to equipment (write, scenes, schedules)."""
+        return self.access == "control"
 
     @classmethod
     def _from_dict(cls, d):
@@ -98,6 +124,7 @@ class OrgProject:
             city=d["city"],
             tz=d["tz"],
             area=d.get("area"),
+            access=d.get("access", "read"),
         )
 
 @dataclass
@@ -144,6 +171,9 @@ class Asset:
     id: str
     name: str
     type: str
+    parent_space_id: Optional[str] = None
+    parent_zone_ids: list[str] = field(default_factory=list)
+    fed_by_asset_ids: list[str] = field(default_factory=list)
     props: Optional[dict] = None
     ontology: Optional[Ontology] = None
     source_ids: list[str] = field(default_factory=list)
@@ -154,6 +184,9 @@ class Asset:
             id=d["id"],
             name=d["name"],
             type=d["type"],
+            parent_space_id=d.get("parent_space_id"),
+            parent_zone_ids=d.get("parent_zone_ids", []),
+            fed_by_asset_ids=d.get("fed_by_asset_ids", []),
             props=d.get("props"),
             ontology=Ontology._from_dict(d.get("ontology")),
             source_ids=d.get("source_ids", []),
@@ -208,8 +241,9 @@ class Space:
     name: str
     type: str
     parent_space_id: Optional[str] = None
-    parent_zone_id: Optional[str] = None
+    parent_zone_ids: list[str] = field(default_factory=list)
     contains_asset_ids: list[str] = field(default_factory=list)
+    fed_by_asset_ids: list[str] = field(default_factory=list)
     props: Optional[dict] = None
     ontology: Optional[Ontology] = None
 
@@ -220,8 +254,9 @@ class Space:
             name=d["name"],
             type=d["type"],
             parent_space_id=d.get("parent_space_id"),
-            parent_zone_id=d.get("parent_zone_id"),
+            parent_zone_ids=d.get("parent_zone_ids", []),
             contains_asset_ids=d.get("contains_asset_ids", []),
+            fed_by_asset_ids=d.get("fed_by_asset_ids", []),
             props=d.get("props"),
             ontology=Ontology._from_dict(d.get("ontology")),
         )
@@ -272,6 +307,7 @@ class Zone:
     id: str
     name: str
     type: str
+    parent_zone_id: Optional[str] = None
     fed_by_asset_ids: list[str] = field(default_factory=list)
     feeds_space_ids: list[str] = field(default_factory=list)
     ontology: Optional[Ontology] = None
@@ -282,6 +318,7 @@ class Zone:
             id=d["id"],
             name=d["name"],
             type=d["type"],
+            parent_zone_id=d.get("parent_zone_id"),
             fed_by_asset_ids=d.get("fed_by_asset_ids", []),
             feeds_space_ids=d.get("feeds_space_ids", []),
             ontology=Ontology._from_dict(d.get("ontology")),
@@ -335,11 +372,19 @@ class Source:
     type: str
     addr: Optional[str] = None
     device_id: Optional[int] = None
+    group: Optional[str] = None
     vendor: Optional[str] = None
     model: Optional[str] = None
+    version: Optional[str] = None
+    firmware: Optional[str] = None
+    desc: Optional[str] = None
     enabled: bool = False
     bound: bool = False
+    source_map_id: Optional[str] = None
+    node_id: Optional[str] = None
     parent_asset_id: Optional[str] = None
+    target_poll_freq: Optional[int] = None   # seconds
+    trend_interval: Optional[int] = None     # seconds
 
     @classmethod
     def _from_dict(cls, d):
@@ -349,11 +394,19 @@ class Source:
             type=d["type"],
             addr=d.get("addr"),
             device_id=d.get("device_id"),
+            group=d.get("group"),
             vendor=d.get("vendor"),
             model=d.get("model"),
+            version=d.get("version"),
+            firmware=d.get("firmware"),
+            desc=d.get("desc"),
             enabled=d.get("enabled", False),
             bound=d.get("bound", False),
+            source_map_id=d.get("source_map_id"),
+            node_id=d.get("node_id"),
             parent_asset_id=d.get("parent_asset_id"),
+            target_poll_freq=d.get("target_poll_freq"),
+            trend_interval=d.get("trend_interval"),
         )
 
 @dataclass
@@ -393,12 +446,30 @@ class SourceList:
         )
 
 #############################################################################
-# Point
+# Point props
+#############################################################################
+
+# Base point fields; any other key on a point is a point prop.
+_POINT_BASE_KEYS = frozenset([
+    "id", "name", "type", "addr", "kind", "writable", "unit", "desc",
+    "enum", "enum_states", "ontology",
+])
+
+def _point_props(d):
+    """Collect point props, which the API returns as top-level keys."""
+    return {k: v for k, v in d.items() if k not in _POINT_BASE_KEYS}
+
+#############################################################################
+# SourceMap
 #############################################################################
 
 @dataclass
-class Point:
-    """A sensor or control point."""
+class SourceMapPoint:
+    """A point template within a source map.
+
+    The id is local to the map: point "2" in a map is "s.7.2" on bound
+    source "s.7".
+    """
     id: str
     name: str
     type: str
@@ -406,12 +477,137 @@ class Point:
     kind: str
     writable: bool
     unit: Optional[str] = None
-    schedule: Optional[str] = None
-    mode: Optional[str] = None
-    limit: Optional[str] = None
+    desc: Optional[str] = None
+    enum: Optional[str] = None
+    props: dict = field(default_factory=dict)
+
+    @classmethod
+    def _from_dict(cls, d):
+        return cls(
+            id=str(d["id"]),
+            name=d["name"],
+            type=d["type"],
+            addr=d["addr"],
+            kind=d["kind"],
+            writable=d["writable"],
+            unit=d.get("unit"),
+            desc=d.get("desc"),
+            enum=d.get("enum"),
+            props=_point_props(d),
+        )
+
+@dataclass
+class SourceMap:
+    """A source map: a point template shared by every bound source."""
+    id: str
+    name: str
+    type: str
+    vendor: Optional[str] = None
+    model: Optional[str] = None
+    desc: Optional[str] = None
+    num_bound: int = 0
+    points: list[SourceMapPoint] = field(default_factory=list)
+
+    def __iter__(self):
+        return iter(self.points)
+
+    def __getitem__(self, i):
+        return self.points[i]
+
+    def __len__(self):
+        return len(self.points)
+
+    def point(self, id):
+        """Lookup a point by its local id.
+
+        Args:
+            id: local point id string (i.e.: "2")
+
+        Returns:
+            SourceMapPoint or None if not found
+        """
+        id = str(id)
+        for p in self.points:
+            if p.id == id:
+                return p
+        return None
+
+    @classmethod
+    def _from_dict(cls, d):
+        return cls(
+            id=d["id"],
+            name=d["name"],
+            type=d["type"],
+            vendor=d.get("vendor"),
+            model=d.get("model"),
+            desc=d.get("desc"),
+            num_bound=d.get("num_bound", 0),
+            points=[SourceMapPoint._from_dict(p) for p in d.get("points", [])],
+        )
+
+@dataclass
+class SourceMapList:
+    """Response from the source maps endpoint."""
+    proj_id: int
+    source_maps: list[SourceMap]
+
+    def __iter__(self):
+        return iter(self.source_maps)
+
+    def __getitem__(self, i):
+        return self.source_maps[i]
+
+    def __len__(self):
+        return len(self.source_maps)
+
+    def source_map(self, id):
+        """Lookup a source map by id.
+
+        Args:
+            id: source map id string
+
+        Returns:
+            SourceMap or None if not found
+        """
+        for m in self.source_maps:
+            if m.id == id:
+                return m
+        return None
+
+    @classmethod
+    def _from_dict(cls, d):
+        return cls(
+            proj_id=d["proj_id"],
+            source_maps=[SourceMap._from_dict(m) for m in d["source_maps"]],
+        )
+
+#############################################################################
+# Point
+#############################################################################
+
+@dataclass
+class Point:
+    """A sensor or control point.
+
+    Point props (schedule, mode, limit, phase, ...) are in `props`. The
+    `schedule`, `mode`, and `limit` fields are deprecated; use
+    `props.get("schedule")` etc instead.
+    """
+    id: str
+    name: str
+    type: str
+    addr: str
+    kind: str
+    writable: bool
+    unit: Optional[str] = None
+    desc: Optional[str] = None
+    schedule: Optional[str] = None   # deprecated: use props
+    mode: Optional[str] = None       # deprecated: use props
+    limit: Optional[str] = None      # deprecated: use props
     enum: Optional[str] = None
     enum_states: Optional[list[EnumState]] = None
     ontology: Optional[Ontology] = None
+    props: dict = field(default_factory=dict)
 
     @classmethod
     def _from_dict(cls, d):
@@ -426,12 +622,14 @@ class Point:
             kind=d["kind"],
             writable=d["writable"],
             unit=d.get("unit"),
+            desc=d.get("desc"),
             schedule=d.get("schedule"),
             mode=d.get("mode"),
             limit=d.get("limit"),
             enum=d.get("enum"),
             enum_states=enum_states,
             ontology=Ontology._from_dict(d.get("ontology")),
+            props=_point_props(d),
         )
 
 @dataclass
@@ -497,15 +695,46 @@ class PointList:
 #############################################################################
 
 @dataclass
-class PointValue:
-    """A current point value."""
-    id: str
+class PointLevel:
+    """An occupied slot in a point's priority array."""
+    level: int                       # 1 (highest) to 16 (lowest)
     val: Any
-    status: str
+    who: str                         # "external" if not commanded by Novant
+    expires: Optional[str] = None    # ISO timestamp for timed holds
 
     @classmethod
     def _from_dict(cls, d):
-        return cls(id=d["id"], val=d["val"], status=d["status"])
+        return cls(
+            level=d["level"],
+            val=d.get("val"),
+            who=d.get("who"),
+            expires=d.get("expires"),
+        )
+
+@dataclass
+class PointValue:
+    """A current point value.
+
+    For points with a priority array, `levels` lists the occupied slots
+    (highest priority first) and `effective_level` is the one in control.
+    """
+    id: str
+    val: Any
+    status: str
+    err_code: Optional[str] = None   # set only when status is "fault"
+    effective_level: Optional[int] = None
+    levels: list[PointLevel] = field(default_factory=list)
+
+    @classmethod
+    def _from_dict(cls, d):
+        return cls(
+            id=d["id"],
+            val=d["val"],
+            status=d["status"],
+            err_code=d.get("err_code"),
+            effective_level=d.get("effective_level"),
+            levels=[PointLevel._from_dict(l) for l in d.get("levels", [])],
+        )
 
 @dataclass
 class ValueList:
