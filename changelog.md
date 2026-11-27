@@ -1,6 +1,8 @@
 # Changelog
 
-## Version 0.10 (working)
+## Version 0.11 (working)
+
+## Version 0.10 (27-Nov-2026)
 * Add `dbo` to `Ontology`
 * **Breaking:** remove `Point.schedule`, `Point.mode`, and `Point.limit`
   (deprecated in 0.8); point props are only in `props`, i.e.
