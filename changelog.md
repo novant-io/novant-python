@@ -1,8 +1,14 @@
 # Changelog
 
 ## Version 0.10 (working)
+* Add `dbo` to `Ontology`
+* **Breaking:** remove `Point.schedule`, `Point.mode`, and `Point.limit`
+  (deprecated in 0.8); point props are only in `props`, i.e.
+  `point.schedule` is now `point.props.get("schedule")`
+* **Breaking:** `SourceMapPoint.id` is now an `int` to match the API, i.e.
+  `2` rather than `"2"`; `SourceMap.point(id)` takes an `int`
 
-## Version 0.9 (27-Nov-2026
+## Version 0.9 (27-Nov-2026)
 * Add `typedef_zones`, `typedef_spaces`, `typedef_assets`, and
   `typedef_points` to list types and props from the global type registry
 

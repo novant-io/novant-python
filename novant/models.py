@@ -22,6 +22,7 @@ class Ontology:
     haystack: Optional[str] = None
     vbis: Optional[str] = None
     rec: Optional[str] = None
+    dbo: Optional[str] = None
 
     @classmethod
     def _from_dict(cls, d):
@@ -32,6 +33,7 @@ class Ontology:
             haystack=d.get("haystack"),
             vbis=d.get("vbis"),
             rec=d.get("rec"),
+            dbo=d.get("dbo"),
         )
 
 #############################################################################
@@ -456,8 +458,13 @@ _POINT_BASE_KEYS = frozenset([
 ])
 
 def _point_props(d):
-    """Collect point props, which the API returns as top-level keys."""
-    return {k: v for k, v in d.items() if k not in _POINT_BASE_KEYS}
+    """Collect point props, which the API returns as top-level keys. If the
+    API returns a nested `props` object itself, it is kept."""
+    props = dict(d.get("props") or {})
+    for k, v in d.items():
+        if k != "props" and k not in _POINT_BASE_KEYS:
+            props[k] = v
+    return props
 
 #############################################################################
 # SourceMap
@@ -467,10 +474,10 @@ def _point_props(d):
 class SourceMapPoint:
     """A point template within a source map.
 
-    The id is local to the map: point "2" in a map is "s.7.2" on bound
+    The id is local to the map: point 2 in a map is "s.7.2" on bound
     source "s.7".
     """
-    id: str
+    id: int
     name: str
     type: str
     addr: str
@@ -484,7 +491,7 @@ class SourceMapPoint:
     @classmethod
     def _from_dict(cls, d):
         return cls(
-            id=str(d["id"]),
+            id=d["id"],
             name=d["name"],
             type=d["type"],
             addr=d["addr"],
@@ -521,12 +528,11 @@ class SourceMap:
         """Lookup a point by its local id.
 
         Args:
-            id: local point id string (i.e.: "2")
+            id: local point id int (i.e.: 2)
 
         Returns:
             SourceMapPoint or None if not found
         """
-        id = str(id)
         for p in self.points:
             if p.id == id:
                 return p
@@ -589,9 +595,9 @@ class SourceMapList:
 class Point:
     """A sensor or control point.
 
-    Point props (schedule, mode, limit, phase, ...) are in `props`. The
-    `schedule`, `mode`, and `limit` fields are deprecated; use
-    `props.get("schedule")` etc instead.
+    Point props (schedule, mode, limit, phase, ...) are in `props`, keyed by
+    prop id; only props set on the point are present. Use typedef_points()
+    to list every prop and its allowed values.
     """
     id: str
     name: str
@@ -601,9 +607,6 @@ class Point:
     writable: bool
     unit: Optional[str] = None
     desc: Optional[str] = None
-    schedule: Optional[str] = None   # deprecated: use props
-    mode: Optional[str] = None       # deprecated: use props
-    limit: Optional[str] = None      # deprecated: use props
     enum: Optional[str] = None
     enum_states: Optional[list[EnumState]] = None
     ontology: Optional[Ontology] = None
@@ -623,9 +626,6 @@ class Point:
             writable=d["writable"],
             unit=d.get("unit"),
             desc=d.get("desc"),
-            schedule=d.get("schedule"),
-            mode=d.get("mode"),
-            limit=d.get("limit"),
             enum=d.get("enum"),
             enum_states=enum_states,
             ontology=Ontology._from_dict(d.get("ontology")),

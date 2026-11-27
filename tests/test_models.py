@@ -69,10 +69,10 @@ SOURCE_MAPS = {
             "vendor": "ALC",
             "num_bound": 12,
             "points": [
-                {"id": "1", "name": "ZN-T", "type": "zone_air_temp_sensor",
+                {"id": 1, "name": "ZN-T", "type": "zone_air_temp_sensor",
                  "addr": "ai.1", "kind": "number", "unit": "°F",
                  "desc": "Zone Temp", "writable": False},
-                {"id": "2", "name": "OCC", "type": "occ_mode_cmd",
+                {"id": 2, "name": "OCC", "type": "occ_mode_cmd",
                  "addr": "msv.2", "kind": "enum", "enum": "occ,unocc",
                  "mode": "occ", "phase": "a", "writable": True},
             ],
@@ -100,8 +100,10 @@ def test_source_maps_parse():
     assert m.model is None
     assert m.num_bound == 12
     assert len(m) == 2
-    assert m.point("1").desc == "Zone Temp"
-    assert m.point("1").props == {}
+    assert m.point(1).id == 1
+    assert m.point(1).desc == "Zone Temp"
+    assert m.point(1).props == {}
+    assert m.point("1") is None
     p2 = m.point(2)
     assert p2.writable is True
     assert p2.enum == "occ,unocc"
@@ -119,10 +121,27 @@ def test_point_props():
     })
     assert p.desc == "Setpoint"
     assert p.props == {"schedule": "occ", "limit": "max", "stage": "2"}
-    # deprecated fields still populated
-    assert p.schedule == "occ"
-    assert p.limit == "max"
-    assert p.mode is None
+    # props are not duplicated as attributes
+    assert not hasattr(p, "schedule")
+    assert not hasattr(p, "limit")
+    assert not hasattr(p, "mode")
+
+
+def test_point_props_nested():
+    # a nested props object from the API is kept and merged
+    p = Point._from_dict({
+        "id": "s.1.2", "name": "x", "type": "t", "addr": "av.2",
+        "kind": "num", "writable": False,
+        "props": {"phase": "l1"}, "mode": "cooling",
+    })
+    assert p.props == {"phase": "l1", "mode": "cooling"}
+
+
+def test_ontology_dbo():
+    from novant.models import Ontology
+    o = Ontology._from_dict({"brick": "AHU", "dbo": "AHU_STANDARD"})
+    assert o.dbo == "AHU_STANDARD"
+    assert Ontology._from_dict({"brick": "AHU"}).dbo is None
 
 
 def test_point_value_levels():

@@ -103,7 +103,7 @@ def test_source_maps(client, proj_id):
         assert isinstance(m.num_bound, int)
         for p in m:
             assert isinstance(p, SourceMapPoint)
-            assert isinstance(p.id, str)
+            assert isinstance(p.id, int)
             assert isinstance(p.addr, str)
             assert isinstance(p.props, dict)
 
@@ -263,3 +263,18 @@ def test_typedef(client, kind):
         assert isinstance(p.on, list)
     if kind == "zones":
         assert res.props == []
+
+
+def test_point_props_are_registry_props(client):
+    # if this fails, the API added a core point field: add it to
+    # _POINT_BASE_KEYS in novant/models.py (and novant-js POINT_BASE_KEYS)
+    known = {p.id for p in client.typedef_points().props}
+    checked = 0
+    for s in client.sources(bound_only=True):
+        for p in client.points(source_id=s.id):
+            assert isinstance(p.props, dict)
+            for k in p.props:
+                assert k in known, f"{p.id}: unknown prop {k!r}"
+                checked += 1
+    if checked == 0:
+        pytest.skip("no points with props in test project")

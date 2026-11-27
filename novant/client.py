@@ -213,7 +213,7 @@ class NovantClient:
         """List source maps for this project, with their points.
 
         A source map is a point template shared by every source bound to
-        it. Point ids within a map are local: point "2" in a map is
+        it. Point ids within a map are local: point 2 in a map is
         "s.7.2" on bound source "s.7".
 
         Args:
