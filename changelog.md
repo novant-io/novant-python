@@ -1,6 +1,8 @@
 # Changelog
 
-## Version 0.8 (working)
+## Version 0.9 (working)
+
+## Version 0.8 (26-Nov-2026)
 * Add `source_maps` to list source maps and their points
 * Add `access` (`read`, `edit`, or `control`) with `can_edit` and
   `can_control` helpers to `Project` and `OrgProject`
