@@ -29,6 +29,7 @@ from .models import (
     SourceMapList,
     SpaceList,
     TrendData,
+    Typedef,
     ValueList,
     ZoneList,
 )
@@ -73,6 +74,46 @@ class NovantClient:
             OrgProjectList
         """
         return OrgProjectList._from_dict(self._get("/org/projects"))
+
+    ######
+    # Typedef
+    ######
+
+    def typedef_zones(self):
+        """List zone types from the global type registry. Zones have no
+        props, so `props` is always empty.
+
+        The registry is not project scoped: any key works, org keys need
+        no proj_id, and requests are not metered against a project.
+
+        Returns:
+            Typedef
+        """
+        return Typedef._from_dict(self._get("/typedef/zones"))
+
+    def typedef_spaces(self):
+        """List space types and props from the global type registry.
+
+        Returns:
+            Typedef
+        """
+        return Typedef._from_dict(self._get("/typedef/spaces"))
+
+    def typedef_assets(self):
+        """List asset types and props from the global type registry.
+
+        Returns:
+            Typedef
+        """
+        return Typedef._from_dict(self._get("/typedef/assets"))
+
+    def typedef_points(self):
+        """List point types and props from the global type registry.
+
+        Returns:
+            Typedef
+        """
+        return Typedef._from_dict(self._get("/typedef/points"))
 
     ######
     # Project

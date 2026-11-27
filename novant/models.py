@@ -1432,3 +1432,128 @@ class ExplorerPointList:
             points=[ExplorerPoint._from_dict(p) for p in d["points"]],
             source=ExplorerSource._from_dict(source) if source else None,
         )
+
+#############################################################################
+# TypedefType / TypedefProp / Typedef
+#############################################################################
+
+@dataclass
+class TypedefType:
+    """A type from the global type registry."""
+    id: str
+    name: str
+    desc: Optional[str] = None
+    service: Optional[str] = None
+    ontology: Optional[Ontology] = None
+
+    @classmethod
+    def _from_dict(cls, d):
+        return cls(
+            id=d["id"],
+            name=d["name"],
+            desc=d.get("desc"),
+            service=d.get("service"),
+            ontology=Ontology._from_dict(d.get("ontology")),
+        )
+
+@dataclass
+class TypedefProp:
+    """A prop from the global type registry.
+
+    `on` lists the type ids this prop applies to. Each value is an exact
+    type id, "*" for all types, or a prefix ending in "*" (i.e.: "elec_*").
+    """
+    id: str
+    name: str
+    type: str                               # text, integer, number, ...
+    on: list[str] = field(default_factory=list)
+    values: Optional[list[str]] = None      # None if any value is allowed
+    desc: Optional[str] = None
+
+    def fits(self, type_id):
+        """Return True if this prop applies to the given type id."""
+        if type_id is None:
+            return self.on == ["*"]
+        for t in self.on:
+            if t.endswith("*"):
+                if type_id.startswith(t[:-1]):
+                    return True
+            elif t == type_id:
+                return True
+        return False
+
+    @classmethod
+    def _from_dict(cls, d):
+        return cls(
+            id=d["id"],
+            name=d["name"],
+            type=d["type"],
+            on=d.get("on", []),
+            values=d.get("values"),
+            desc=d.get("desc"),
+        )
+
+@dataclass
+class Typedef:
+    """Response from a typedef endpoint: the types and props for one kind
+    of entity (zones, spaces, assets, or points).
+
+    Only valid types are listed; deprecated types are omitted.
+    """
+    types: list[TypedefType]
+    props: list[TypedefProp]
+
+    def __iter__(self):
+        return iter(self.types)
+
+    def __getitem__(self, i):
+        return self.types[i]
+
+    def __len__(self):
+        return len(self.types)
+
+    def type(self, id):
+        """Lookup a type by id.
+
+        Args:
+            id: type id string
+
+        Returns:
+            TypedefType or None if not found
+        """
+        for t in self.types:
+            if t.id == id:
+                return t
+        return None
+
+    def prop(self, id):
+        """Lookup a prop by id.
+
+        Args:
+            id: prop id string
+
+        Returns:
+            TypedefProp or None if not found
+        """
+        for p in self.props:
+            if p.id == id:
+                return p
+        return None
+
+    def props_for(self, type_id):
+        """List the props that apply to the given type id.
+
+        Args:
+            type_id: type id string
+
+        Returns:
+            list of TypedefProp, in registry order
+        """
+        return [p for p in self.props if p.fits(type_id)]
+
+    @classmethod
+    def _from_dict(cls, d):
+        return cls(
+            types=[TypedefType._from_dict(t) for t in d.get("types", [])],
+            props=[TypedefProp._from_dict(p) for p in d.get("props", [])],
+        )

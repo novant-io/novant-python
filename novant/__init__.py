@@ -22,4 +22,5 @@ from .models import (
     ExplorerOp, ExplorerOpList,
     ExplorerSource, ExplorerSourceList,
     ExplorerPoint, ExplorerPointList,
+    TypedefType, TypedefProp, Typedef,
 )

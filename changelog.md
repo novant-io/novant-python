@@ -1,6 +1,8 @@
 # Changelog
 
 ## Version 0.9 (working)
+* Add `typedef_zones`, `typedef_spaces`, `typedef_assets`, and
+  `typedef_points` to list types and props from the global type registry
 
 ## Version 0.8 (26-Nov-2026)
 * Add `source_maps` to list source maps and their points

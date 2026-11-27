@@ -24,6 +24,7 @@ from novant.models import (
     ExplorerOp, ExplorerOpList,
     ExplorerPoint, ExplorerPointList,
     ExplorerSource, ExplorerSourceList,
+    Typedef, TypedefProp, TypedefType,
 )
 
 
@@ -244,3 +245,21 @@ def test_explorer_points(client, proj_id):
         assert isinstance(p, ExplorerPoint)
         assert isinstance(p.name, str)
         assert isinstance(p.addr, str)
+
+
+@pytest.mark.parametrize("kind", ["zones", "spaces", "assets", "points"])
+def test_typedef(client, kind):
+    res = getattr(client, f"typedef_{kind}")()
+    assert isinstance(res, Typedef)
+    assert len(res) > 0
+    for t in res:
+        assert isinstance(t, TypedefType)
+        assert isinstance(t.id, str)
+        assert isinstance(t.name, str)
+    for p in res.props:
+        assert isinstance(p, TypedefProp)
+        assert isinstance(p.id, str)
+        assert isinstance(p.type, str)
+        assert isinstance(p.on, list)
+    if kind == "zones":
+        assert res.props == []
