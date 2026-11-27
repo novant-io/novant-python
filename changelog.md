@@ -1,6 +1,8 @@
 # Changelog
 
-## Version 0.9 (working)
+## Version 0.10 (working)
+
+## Version 0.9 (27-Nov-2026
 * Add `typedef_zones`, `typedef_spaces`, `typedef_assets`, and
   `typedef_points` to list types and props from the global type registry
 
