@@ -25,6 +25,7 @@ from novant.models import (
     ExplorerPoint, ExplorerPointList,
     ExplorerSource, ExplorerSourceList,
     Typedef, TypedefProp, TypedefType,
+    Finding, FindingList,
 )
 
 
@@ -36,6 +37,7 @@ def test_project(client):
     assert isinstance(p.area, int)
     assert isinstance(p.tz, str)
     assert isinstance(p.max_trend_years, int)
+    assert isinstance(p.max_finding_years, int)
     assert p.access in ("read", "edit", "control")
 
 
@@ -278,3 +280,17 @@ def test_point_props_are_registry_props(client):
                 checked += 1
     if checked == 0:
         pytest.skip("no points with props in test project")
+
+
+def test_findings(client, proj_id):
+    res = client.findings()
+    assert isinstance(res, FindingList)
+    assert res.proj_id == proj_id
+    assert isinstance(res.currency, str)
+    for f in res:
+        assert isinstance(f, Finding)
+        assert isinstance(f.id, str)
+        assert isinstance(f.inspector, str)
+        assert isinstance(f.month, str)
+        assert isinstance(f.title, str)
+        assert isinstance(f.asset_ids, list)

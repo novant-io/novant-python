@@ -28,6 +28,7 @@ RESP = {
     },
     "/scenes":           {"proj_id": 4821, "scenes": []},
     "/schedules":        {"proj_id": 4821, "schedules": []},
+    "/findings":         {"proj_id": 4821, "currency": "USD", "findings": []},
     "/source-maps":      {"proj_id": 4821, "source_maps": []},
     "/explorer/ops":     {"proj_id": 4821, "ops": []},
     "/explorer/sources": {"proj_id": 4821, "sources": []},
@@ -47,6 +48,7 @@ CALLS = [
     ("trends",            lambda c, **kw: c.trends(["s.1.1"], date="2026-01-01", **kw)),
     ("scenes",            lambda c, **kw: c.scenes(**kw)),
     ("schedules",         lambda c, **kw: c.schedules(**kw)),
+    ("findings",          lambda c, **kw: c.findings(**kw)),
     ("write",             lambda c, **kw: c.write("s.1.1", 72, **kw)),
     ("write_batch",       lambda c, **kw: c.write_batch([{"point_id": "s.1.1", "value": 72}], **kw)),
     ("explorer_scan",     lambda c, **kw: c.explorer_scan("bacnet-scan", **kw)),
@@ -62,6 +64,7 @@ CALLS = [
     ("import_scene",      lambda c, **kw: c.import_scene("name\n", **kw)),
     ("import_schedules",  lambda c, **kw: c.import_schedules("id\n", **kw)),
     ("import_trends",     lambda c, **kw: c.import_trends("ts\n", **kw)),
+    ("import_findings",   lambda c, **kw: c.import_findings("inspector\n", **kw)),
 ]
 
 

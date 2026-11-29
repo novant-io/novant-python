@@ -1,6 +1,11 @@
 # Changelog
 
 ## Version 0.11 (working)
+* Add `findings` to list findings by month or month range, with
+  `inspector`, `inspector_rule`, and zone/space/asset/source id filters
+* Add `import_findings` to add or update findings from CSV (requires an
+  Edit API key)
+* Add `max_finding_years` to `Project`
 
 ## Version 0.10 (27-Nov-2026)
 * Add `dbo` to `Ontology`

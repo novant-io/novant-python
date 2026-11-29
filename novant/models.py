@@ -65,6 +65,7 @@ class Project:
     usage: int
     capacity: int
     max_trend_years: int
+    max_finding_years: Optional[int] = None
     access: str = "read"   # "read", "edit", or "control"
 
     @property
@@ -88,6 +89,7 @@ class Project:
             usage=d["usage"],
             capacity=d["capacity"],
             max_trend_years=d["max_trend_years"],
+            max_finding_years=d.get("max_finding_years"),
             access=d.get("access", "read"),
         )
 
@@ -1177,6 +1179,94 @@ class ScheduleList:
         return cls(
             proj_id=d["proj_id"],
             schedules=[Schedule._from_dict(s) for s in d["schedules"]],
+        )
+
+#############################################################################
+# Finding / FindingList
+#############################################################################
+
+@dataclass
+class Finding:
+    """A finding reported by an inspector: one rule for one month.
+
+    Imports match findings by (inspector, inspector_rule, month), so a
+    finding has at most one per rule per month. Optional
+    fields that were not reported are None. `avoidable_cost` is in minor
+    units of the list's `currency`, i.e. cents for USD.
+    """
+    id: str
+    inspector: str
+    inspector_rule: str
+    month: str                              # "YYYY-MM" in project timezone
+    title: str
+    details: Optional[str] = None           # basic Markdown
+    recommendation: Optional[str] = None    # basic Markdown
+    zone_ids: list[str] = field(default_factory=list)
+    space_ids: list[str] = field(default_factory=list)
+    asset_ids: list[str] = field(default_factory=list)
+    source_ids: list[str] = field(default_factory=list)
+    minutes: Optional[int] = None
+    avoidable_cost: Optional[int] = None    # minor units of currency
+    created_at: Optional[str] = None        # ISO 8601 UTC timestamp
+    updated_at: Optional[str] = None        # ISO 8601 UTC timestamp
+
+    @classmethod
+    def _from_dict(cls, d):
+        return cls(
+            id=d["id"],
+            inspector=d["inspector"],
+            inspector_rule=d["inspector_rule"],
+            month=d["month"],
+            title=d["title"],
+            details=d.get("details"),
+            recommendation=d.get("recommendation"),
+            zone_ids=d.get("zone_ids") or [],
+            space_ids=d.get("space_ids") or [],
+            asset_ids=d.get("asset_ids") or [],
+            source_ids=d.get("source_ids") or [],
+            minutes=d.get("minutes"),
+            avoidable_cost=d.get("avoidable_cost"),
+            created_at=d.get("created_at"),
+            updated_at=d.get("updated_at"),
+        )
+
+@dataclass
+class FindingList:
+    """Response from the findings endpoint, newest month first, then by
+    title."""
+    proj_id: int
+    currency: str
+    findings: list[Finding]
+
+    def __iter__(self):
+        return iter(self.findings)
+
+    def __len__(self):
+        return len(self.findings)
+
+    def __getitem__(self, i):
+        return self.findings[i]
+
+    def finding(self, id):
+        """Lookup a finding by id.
+
+        Args:
+            id: finding id string
+
+        Returns:
+            Finding or None if not found
+        """
+        for f in self.findings:
+            if f.id == id:
+                return f
+        return None
+
+    @classmethod
+    def _from_dict(cls, d):
+        return cls(
+            proj_id=d["proj_id"],
+            currency=d.get("currency", "USD"),
+            findings=[Finding._from_dict(f) for f in d["findings"]],
         )
 
 #############################################################################

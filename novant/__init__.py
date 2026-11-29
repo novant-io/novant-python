@@ -19,6 +19,7 @@ from .models import (
     PointLevel, PointValue, ValueList, TrendRow, TrendData,
     SceneMode, Scene, SceneList,
     ScheduleRule, Schedule, ScheduleList,
+    Finding, FindingList,
     ExplorerOp, ExplorerOpList,
     ExplorerSource, ExplorerSourceList,
     ExplorerPoint, ExplorerPointList,

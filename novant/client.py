@@ -20,6 +20,7 @@ from .models import (
     ExplorerOpList,
     ExplorerPointList,
     ExplorerSourceList,
+    FindingList,
     OrgProjectList,
     PointList,
     Project,
@@ -400,6 +401,69 @@ class NovantClient:
         return ScheduleList._from_dict(self._get("/schedules", params))
 
     ######
+    # Findings
+    ######
+
+    def findings(
+        self,
+        month=None,
+        start_month=None,
+        end_month=None,
+        inspector=None,
+        inspector_rule=None,
+        zone_ids=None,
+        space_ids=None,
+        asset_ids=None,
+        source_ids=None,
+        proj_id=None,
+    ):
+        """List findings for this project.
+
+        Pass either month, or start_month and end_month for an inclusive
+        range of at most 12 months. With neither, returns findings for the
+        current month. Months are "YYYY-MM" in the project's timezone, and
+        months older than the project's max_finding_years return nothing.
+
+        Filters combine with each other and with the months. The id
+        filters match findings that list any of the given ids.
+
+        Args:
+            month: optional month to list, i.e.: "2026-11"
+            start_month: first month of a range; requires end_month
+            end_month: last month of a range, inclusive; requires start_month
+            inspector: optional inspector name to filter, i.e.: "skyspark"
+            inspector_rule: optional inspector rule to filter
+            zone_ids: optional list of zone id strings to filter
+            space_ids: optional list of space id strings to filter
+            asset_ids: optional list of asset id strings to filter
+            source_ids: optional list of source id strings to filter
+            proj_id: project id; required for org keys unless set on the client
+
+        Returns:
+            FindingList
+        """
+        params = self._proj_params(proj_id)
+        if month is not None:
+            params["month"] = month
+        if start_month is not None:
+            params["start_month"] = start_month
+        if end_month is not None:
+            params["end_month"] = end_month
+        if inspector is not None:
+            params["inspector"] = inspector
+        if inspector_rule is not None:
+            params["inspector_rule"] = inspector_rule
+        if zone_ids is not None:
+            params["zone_ids"] = ",".join(zone_ids)
+        if space_ids is not None:
+            params["space_ids"] = ",".join(space_ids)
+        if asset_ids is not None:
+            params["asset_ids"] = ",".join(asset_ids)
+        if source_ids is not None:
+            params["source_ids"] = ",".join(source_ids)
+        return FindingList._from_dict(self._get("/findings", params))
+
+    ######
     # Write
     ######
 
@@ -732,6 +796,28 @@ class NovantClient:
         if mode is not None:
             params["mode"] = mode
         return self._post_csv("/import/trends", csv_data, params)
+
+    def import_findings(self, csv_data, proj_id=None):
+        """Import findings from CSV data.
+
+        Each row is one inspector rule for one month. Findings have no id
+        column: a row with the same inspector, inspector_rule, and month as
+        an existing finding updates it, changing only the columns present;
+        any other row adds a new finding. If any row is invalid the whole
+        import is rejected and nothing is changed.
+
+        Requires an Edit API key; findings are data, not building writes.
+
+        Args:
+            csv_data: CSV string content
+            proj_id: project id; required for org keys unless set on the client
+
+        Returns:
+            dict with status and created, updated, unchanged, and skipped
+            counts
+        """
+        params = self._proj_params(proj_id)
+        return self._post_csv("/import/findings", csv_data, params)
 
     ##########################################################################
     # Private
