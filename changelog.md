@@ -1,6 +1,8 @@
 # Changelog
 
-## Version 0.11 (working)
+## Version 0.12 (working)
+
+## Version 0.11 (29-Nov-2026)
 * Add `findings` to list findings by month or month range, with
   `inspector`, `inspector_rule`, and zone/space/asset/source id filters
 * Add `import_findings` to add or update findings from CSV (requires an
