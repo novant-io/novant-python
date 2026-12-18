@@ -147,6 +147,67 @@ def test_day_range_wraps_across_weekend():
     assert rule._day_contains(2) is False              # wed
 
 
+# -- day keywords and 24:00 ------------------------------------------------
+
+@pytest.mark.parametrize("days,expected", [
+    ("weekdays", frozenset({0, 1, 2, 3, 4})),
+    ("weekends", frozenset({5, 6})),
+    ("everyday", frozenset(range(7))),
+    ("EVERYDAY", frozenset(range(7))),
+    ("sat-sun",  frozenset({5, 6})),
+    ("sun-sat",  frozenset(range(7))),
+])
+def test_day_keywords(days, expected):
+    (rule,) = _parse_schedule(f"{days} 9:00-12:00")
+    assert rule.days == expected
+
+
+def test_weekends_active():
+    sched = Schedule._from_dict({"id": "sch.2", "name": "W",
+                                 "schedule": "weekends 9:00-12:00"})
+    assert sched.active(_dt(SAT, 10, 0)) is True
+    assert sched.active(_dt(SUN, 11, 59)) is True
+    assert sched.active(_dt(WED, 10, 0)) is False
+
+
+def test_end_of_day_24_00():
+    (rule,) = _parse_schedule("mon-fri 22:00-24:00")
+    assert rule.start == datetime.time(22, 0)
+    assert rule.end == datetime.time.max
+    assert rule.matches(_dt(WED, 22, 0)) is True
+    assert rule.matches(datetime.datetime(2026, 6, 24, 23, 59, 59)) is True
+    # 24:00 is exclusive: midnight belongs to the next day
+    assert rule.matches(_dt(datetime.date(2026, 6, 25), 0, 0)) is False
+
+
+def test_everyday_always_active():
+    sched = Schedule._from_dict({"id": "sch.3", "name": "Always",
+                                 "schedule": "everyday 0:00-24:00"})
+    for d in (WED, SAT, SUN):
+        for h, m in ((0, 0), (12, 0), (23, 59)):
+            assert sched.active(_dt(d, h, m)) is True
+    assert sched.active(datetime.datetime(2026, 6, 24, 23, 59, 59, 999999)) is True
+
+
+def test_overnight_split_rules():
+    sched = Schedule._from_dict({
+        "id": "sch.4", "name": "Night",
+        "schedule": "mon-fri 22:00-24:00, tue-sat 0:00-6:00",
+    })
+    assert sched.active(_dt(WED, 23, 30)) is True
+    assert sched.active(_dt(datetime.date(2026, 6, 25), 0, 0)) is True   # thu
+    assert sched.active(_dt(datetime.date(2026, 6, 25), 6, 0)) is False
+    assert sched.active(_dt(SUN, 1, 0)) is False
+
+
+def test_24_00_with_tolerance():
+    (rule,) = _parse_schedule("sat 0:00-24:00")
+    tol = datetime.timedelta(minutes=30)
+    # sat window shifted back into fri 23:30
+    assert rule.matches(_dt(datetime.date(2026, 6, 26), 23, 30), tol) is True
+    assert rule.matches(_dt(datetime.date(2026, 6, 26), 23, 29), tol) is False
+
+
 # -- parsing errors ---------------------------------------------------------
 
 @pytest.mark.parametrize("bad", [
@@ -155,6 +216,8 @@ def test_day_range_wraps_across_weekend():
     "funday 8:00-9:00",      # bad weekday
     "weekdays 8-9",          # bad time format
     "weekdays 25:00-9:00",   # hour out of range
+    "weekdays 24:00-9:00",   # 24:00 is only valid as an end time
+    "weekdays 8:00-24:30",   # past end of day
 ])
 def test_invalid_schedule_strings_raise(bad):
     with pytest.raises(ValueError):

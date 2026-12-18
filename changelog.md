@@ -1,6 +1,12 @@
 # Changelog
 
 ## Version 0.12 (working)
+* Add `currency` to `Project`
+* Add `everyday` and `weekends` day keywords to schedule parsing
+* Fix schedule parsing to accept `24:00` as an end time; previously
+  `schedules()` raised `ValueError` for any schedule using it, i.e.
+  `"mon-sun 0:00-24:00"`. A `24:00` end is `datetime.time.max` on
+  `ScheduleRule.end`, and runs to midnight in `active()`/`matches()`
 
 ## Version 0.11 (29-Nov-2026)
 * Add `findings` to list findings by month or month range, with

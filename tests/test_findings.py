@@ -167,3 +167,13 @@ def test_project_max_finding_years():
     }
     assert Project._from_dict(base).max_finding_years is None
     assert Project._from_dict({**base, "max_finding_years": 1}).max_finding_years == 1
+
+
+def test_project_currency():
+    base = {
+        "proj_id": 4821, "proj_name": "Lumon", "area": 1000,
+        "city": "Denver, CO", "tz": "Denver", "usage": 10, "capacity": 100,
+        "max_trend_years": 3,
+    }
+    assert Project._from_dict(base).currency is None
+    assert Project._from_dict({**base, "currency": "EUR"}).currency == "EUR"

@@ -66,6 +66,7 @@ class Project:
     capacity: int
     max_trend_years: int
     max_finding_years: Optional[int] = None
+    currency: Optional[str] = None   # ISO 4217 code, e.g. "USD"
     access: str = "read"   # "read", "edit", or "control"
 
     @property
@@ -90,6 +91,7 @@ class Project:
             capacity=d["capacity"],
             max_trend_years=d["max_trend_years"],
             max_finding_years=d.get("max_finding_years"),
+            currency=d.get("currency"),
             access=d.get("access", "read"),
         )
 
@@ -1008,12 +1010,22 @@ _WEEKDAYS = {
     "mon": 0, "tue": 1, "wed": 2, "thu": 3, "fri": 4, "sat": 5, "sun": 6,
 }
 
-def _parse_time(s):
-    """Parse a strict 24hr 'h:mm' or 'hh:mm' time string."""
+# day keywords -> (start_day, end_day) weekday ordinal range
+_DAY_KEYWORDS = {
+    "weekdays": (0, 4),
+    "weekends": (5, 6),
+    "everyday": (0, 6),
+}
+
+def _parse_time(s, is_end=False):
+    """Parse a strict 24hr 'h:mm' or 'hh:mm' time string. An end time may
+    be '24:00' for end of day, which is returned as datetime.time.max."""
     parts = s.split(":")
     if len(parts) != 2 or not parts[0].isdigit() or not parts[1].isdigit():
         raise ValueError(f"Invalid time: {s}")
     h, m = int(parts[0]), int(parts[1])
+    if is_end and h == 24 and m == 0:
+        return datetime.time.max
     if h > 23 or m > 59:
         raise ValueError(f"Invalid time: {s}")
     return datetime.time(h, m)
@@ -1035,9 +1047,10 @@ def _parse_rule(seg):
     if len(start_end) != 2:
         raise ValueError(f"Invalid time range: {time_range!r}")
     start = _parse_time(start_end[0])
-    end = _parse_time(start_end[1])
-    if days.lower() == "weekdays":
-        return ScheduleRule(_WEEKDAYS["mon"], _WEEKDAYS["fri"], start, end)
+    end = _parse_time(start_end[1], is_end=True)
+    if days.lower() in _DAY_KEYWORDS:
+        start_day, end_day = _DAY_KEYWORDS[days.lower()]
+        return ScheduleRule(start_day, end_day, start, end)
     if "-" in days:
         a, _, b = days.partition("-")
         return ScheduleRule(_parse_weekday(a), _parse_weekday(b), start, end)
@@ -1062,7 +1075,7 @@ class ScheduleRule:
     start_day: int
     end_day: int
     start: datetime.time   # inclusive
-    end: datetime.time     # exclusive
+    end: datetime.time     # exclusive; "24:00" is datetime.time.max
 
     @property
     def days(self):
@@ -1095,7 +1108,12 @@ class ScheduleRule:
                 continue
             tz = current_time.tzinfo
             start_dt = datetime.datetime.combine(d, self.start, tz)
-            end_dt = datetime.datetime.combine(d, self.end, tz)
+            if self.end == datetime.time.max:
+                # 24:00 runs to midnight at the start of the next day
+                next_day = d + datetime.timedelta(days=1)
+                end_dt = datetime.datetime.combine(next_day, datetime.time(0), tz)
+            else:
+                end_dt = datetime.datetime.combine(d, self.end, tz)
             if tolerance is not None:
                 start_dt -= tolerance
             if start_dt <= current_time < end_dt:
