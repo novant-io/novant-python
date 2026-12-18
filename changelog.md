@@ -1,6 +1,8 @@
 # Changelog
 
-## Version 0.12 (working)
+## Version 0.13 (working)
+
+## Version 0.12 (18-Dec-2026)
 * Add `currency` to `Project`
 * Add `everyday` and `weekends` day keywords to schedule parsing
 * Fix schedule parsing to accept `24:00` as an end time; previously
