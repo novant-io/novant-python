@@ -43,7 +43,7 @@ from .models import (
 class NovantClient:
     """Client for the Novant REST API."""
 
-    def __init__(self, api_key, timeout=30, proj_id=None):
+    def __init__(self, api_key, timeout=30, proj_id=None, user_agent=None):
         """Create a new NovantClient instance.
 
         Project keys ('ak_xxx') are bound to a single project and do not
@@ -55,11 +55,18 @@ class NovantClient:
             api_key: API key string (e.g. 'ak_xxx' or 'ak_org_xxx')
             timeout: request timeout in seconds (default 30)
             proj_id: optional default project id for all project requests
+            user_agent: optional product token identifying your app, i.e.
+                "acme-app/1.2"; it is sent in front of the SDK's own token,
+                so the User-Agent header becomes
+                "acme-app/1.2 novant-python/0.13.0"
         """
         self.api_key = api_key
         self.base_url = "https://api.novant.io/v1"
         self.timeout = timeout
         self.proj_id = proj_id
+        sdk = "novant-python/" + __version__
+        app = user_agent.strip() if user_agent else ""
+        self.user_agent = f"{app} {sdk}" if app else sdk
 
     ######
     # Org
@@ -870,7 +877,7 @@ class NovantClient:
         creds = base64.b64encode((self.api_key + ":").encode("utf-8")).decode("utf-8")
         req.add_header("Authorization", "Basic " + creds)
         req.add_header("Accept-Encoding", "gzip")
-        req.add_header("User-Agent", "novant-python/" + __version__)
+        req.add_header("User-Agent", self.user_agent)
 
     def _send(self, req):
         """Send request and return parsed JSON response."""

@@ -1,6 +1,8 @@
 # Changelog
 
 ## Version 0.13 (working)
+* Add `user_agent` client option to identify your app; it is sent in front
+  of the SDK's own `novant-python/<version>` in the User-Agent header
 
 ## Version 0.12 (18-Dec-2026)
 * Add `currency` to `Project`
