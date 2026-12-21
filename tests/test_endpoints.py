@@ -25,7 +25,7 @@ from novant.models import (
     ExplorerPoint, ExplorerPointList,
     ExplorerSource, ExplorerSourceList,
     Typedef, TypedefProp, TypedefType,
-    Finding, FindingList,
+    Finding, FindingList, EnumState,
 )
 
 
@@ -109,6 +109,9 @@ def test_source_maps(client, proj_id):
             assert isinstance(p.id, int)
             assert isinstance(p.addr, str)
             assert isinstance(p.props, dict)
+            if p.enum_states is not None:
+                assert p.kind == "enum"
+                assert all(isinstance(e, EnumState) for e in p.enum_states)
 
 
 def test_source_maps_filter(client, proj_id):

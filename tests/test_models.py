@@ -9,7 +9,7 @@
 from novant import NovantClient
 from novant.models import (
     OrgProject, Point, PointValue, Project, Source, Space, Asset, Zone,
-    SourceMapList,
+    EnumState, SourceMapList,
 )
 
 
@@ -74,6 +74,8 @@ SOURCE_MAPS = {
                  "desc": "Zone Temp", "writable": False},
                 {"id": 2, "name": "OCC", "type": "occ_mode_cmd",
                  "addr": "msv.2", "kind": "enum", "enum": "occ,unocc",
+                 "enum_states": [{"name": "occ", "val": 1},
+                                 {"name": "unocc", "val": 2}],
                  "mode": "occ", "phase": "a", "writable": True},
             ],
         },
@@ -103,10 +105,13 @@ def test_source_maps_parse():
     assert m.point(1).id == 1
     assert m.point(1).desc == "Zone Temp"
     assert m.point(1).props == {}
+    assert m.point(1).enum_states is None
     assert m.point("1") is None
     p2 = m.point(2)
     assert p2.writable is True
     assert p2.enum == "occ,unocc"
+    assert p2.enum_states == [EnumState(val=1, name="occ"),
+                              EnumState(val=2, name="unocc")]
     assert p2.props == {"mode": "occ", "phase": "a"}
     assert res.source_map("nope") is None
     assert len(res.source_map("sm.2")) == 0

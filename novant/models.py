@@ -490,10 +490,14 @@ class SourceMapPoint:
     unit: Optional[str] = None
     desc: Optional[str] = None
     enum: Optional[str] = None
+    enum_states: Optional[list[EnumState]] = None   # resolved from map type
     props: dict = field(default_factory=dict)
 
     @classmethod
     def _from_dict(cls, d):
+        enum_states = None
+        if d.get("enum_states"):
+            enum_states = [EnumState._from_dict(e) for e in d["enum_states"]]
         return cls(
             id=d["id"],
             name=d["name"],
@@ -504,6 +508,7 @@ class SourceMapPoint:
             unit=d.get("unit"),
             desc=d.get("desc"),
             enum=d.get("enum"),
+            enum_states=enum_states,
             props=_point_props(d),
         )
 

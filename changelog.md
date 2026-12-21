@@ -1,6 +1,8 @@
 # Changelog
 
 ## Version 0.14 (working)
+* Add `enum_states` to `SourceMapPoint`, resolved from the map type so
+  values match every bound source
 
 ## Version 0.13 (20-Dec-2026)
 * Add `user_agent` client option to identify your app; it is sent in front
