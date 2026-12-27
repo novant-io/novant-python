@@ -39,6 +39,7 @@ def test_project(client):
     assert isinstance(p.max_trend_years, int)
     assert isinstance(p.max_finding_years, int)
     assert isinstance(p.currency, str)
+    assert p.locale_temp_unit in ("F", "C")
     assert p.access in ("read", "edit", "control")
 
 

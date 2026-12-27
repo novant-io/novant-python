@@ -177,3 +177,13 @@ def test_project_currency():
     }
     assert Project._from_dict(base).currency is None
     assert Project._from_dict({**base, "currency": "EUR"}).currency == "EUR"
+
+
+def test_project_locale_temp_unit():
+    base = {
+        "proj_id": 4821, "proj_name": "Lumon", "area": 1000,
+        "city": "Denver, CO", "tz": "Denver", "usage": 10, "capacity": 100,
+        "max_trend_years": 3,
+    }
+    assert Project._from_dict(base).locale_temp_unit is None
+    assert Project._from_dict({**base, "locale_temp_unit": "F"}).locale_temp_unit == "F"

@@ -68,6 +68,8 @@ class Project:
     max_finding_years: Optional[int] = None
     currency: Optional[str] = None   # ISO 4217 code, e.g. "USD"
     access: str = "read"   # "read", "edit", or "control"
+    # preferred display unit, "F" or "C"; point values are not converted
+    locale_temp_unit: Optional[str] = None
 
     @property
     def can_edit(self):
@@ -93,6 +95,7 @@ class Project:
             max_finding_years=d.get("max_finding_years"),
             currency=d.get("currency"),
             access=d.get("access", "read"),
+            locale_temp_unit=d.get("locale_temp_unit"),
         )
 
 def _access_can_edit(access):
