@@ -1,6 +1,17 @@
 # Changelog
 
 ## Version 0.16 (working)
+* Add `systems` to list systems, each with its full assets, plus the
+  assets in no system as `unassigned_assets`; filter with `system_ids`
+* Add `typedef_systems` to list system types and props
+* Add `import_systems` to add or update systems from CSV (requires an
+  Edit API key)
+* Add `parent_system_ids` and `fed_by_system_ids` to `Asset`, and
+  `fed_by_system_ids` to `Space`
+* Once a project's systems are set up, an asset or space fed by a system
+  lists it in `fed_by_system_ids` rather than listing each of its assets
+  in `fed_by_asset_ids`, i.e. a VAV lists Hot Water, not each pump; code
+  that walks what feeds an asset or space should read both
 
 ## Version 0.15 (27-Dec-2026)
 * Add `locale_temp_unit` to `Project`

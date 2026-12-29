@@ -31,7 +31,7 @@ SAMPLE = {
     ],
 }
 
-KINDS = ["zones", "spaces", "assets", "points"]
+KINDS = ["zones", "spaces", "systems", "assets", "points"]
 
 
 def _client(captured, proj_id=None):

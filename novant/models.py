@@ -176,13 +176,21 @@ class OrgProjectList:
 
 @dataclass
 class Asset:
-    """A project asset."""
+    """A project asset.
+
+    What feeds an asset is split across two fields: `fed_by_asset_ids`
+    for single pieces of equipment, and `fed_by_system_ids` for systems
+    that feed it as a whole. Read both: once a project's systems are set
+    up, a VAV lists the Hot Water system rather than each pump.
+    """
     id: str
     name: str
     type: str
     parent_space_id: Optional[str] = None
     parent_zone_ids: list[str] = field(default_factory=list)
+    parent_system_ids: list[str] = field(default_factory=list)
     fed_by_asset_ids: list[str] = field(default_factory=list)
+    fed_by_system_ids: list[str] = field(default_factory=list)
     props: Optional[dict] = None
     ontology: Optional[Ontology] = None
     source_ids: list[str] = field(default_factory=list)
@@ -195,7 +203,9 @@ class Asset:
             type=d["type"],
             parent_space_id=d.get("parent_space_id"),
             parent_zone_ids=d.get("parent_zone_ids", []),
+            parent_system_ids=d.get("parent_system_ids", []),
             fed_by_asset_ids=d.get("fed_by_asset_ids", []),
+            fed_by_system_ids=d.get("fed_by_system_ids", []),
             props=d.get("props"),
             ontology=Ontology._from_dict(d.get("ontology")),
             source_ids=d.get("source_ids", []),
@@ -245,7 +255,11 @@ class AssetList:
 
 @dataclass
 class Space:
-    """A building space."""
+    """A building space.
+
+    As on assets, what feeds a space is split across `fed_by_asset_ids`
+    and `fed_by_system_ids`; read both.
+    """
     id: str
     name: str
     type: str
@@ -253,6 +267,7 @@ class Space:
     parent_zone_ids: list[str] = field(default_factory=list)
     contains_asset_ids: list[str] = field(default_factory=list)
     fed_by_asset_ids: list[str] = field(default_factory=list)
+    fed_by_system_ids: list[str] = field(default_factory=list)
     props: Optional[dict] = None
     ontology: Optional[Ontology] = None
 
@@ -266,6 +281,7 @@ class Space:
             parent_zone_ids=d.get("parent_zone_ids", []),
             contains_asset_ids=d.get("contains_asset_ids", []),
             fed_by_asset_ids=d.get("fed_by_asset_ids", []),
+            fed_by_system_ids=d.get("fed_by_system_ids", []),
             props=d.get("props"),
             ontology=Ontology._from_dict(d.get("ontology")),
         )
@@ -367,6 +383,133 @@ class ZoneList:
         return cls(
             proj_id=d["proj_id"],
             zones=[Zone._from_dict(z) for z in d["zones"]],
+        )
+
+#############################################################################
+# System
+#############################################################################
+
+@dataclass
+class System:
+    """A group of assets that work together, i.e. a hot water plant, or an
+    AHU and its VAVs. A zone is an area; a system is the equipment.
+
+    `assets` are full records, as returned by assets(). What feeds a
+    system and what it feeds are looked up from its assets and spaces;
+    `fed_by_system_ids` and `feeds_system_ids` never include the system
+    itself. Following fed-by links may loop, so do not assume it ends.
+    """
+    id: str
+    name: str
+    type: str                                # air, water, steam, ...
+    fed_by_system_ids: list[str] = field(default_factory=list)
+    feeds_system_ids: list[str] = field(default_factory=list)
+    feeds_space_ids: list[str] = field(default_factory=list)
+    props: dict = field(default_factory=dict)
+    ontology: Optional[Ontology] = None
+    assets: list[Asset] = field(default_factory=list)
+
+    def __iter__(self):
+        return iter(self.assets)
+
+    def __getitem__(self, i):
+        return self.assets[i]
+
+    def __len__(self):
+        return len(self.assets)
+
+    def asset(self, id):
+        """Lookup an asset in this system by id.
+
+        Args:
+            id: asset id string
+
+        Returns:
+            Asset or None if not found
+        """
+        for a in self.assets:
+            if a.id == id:
+                return a
+        return None
+
+    @classmethod
+    def _from_dict(cls, d):
+        return cls(
+            id=d["id"],
+            name=d["name"],
+            type=d["type"],
+            fed_by_system_ids=d.get("fed_by_system_ids", []),
+            feeds_system_ids=d.get("feeds_system_ids", []),
+            feeds_space_ids=d.get("feeds_space_ids", []),
+            props=d.get("props") or {},
+            ontology=Ontology._from_dict(d.get("ontology")),
+            assets=[Asset._from_dict(a) for a in d.get("assets", [])],
+        )
+
+@dataclass
+class SystemList:
+    """Response from the systems endpoint: the building, by system.
+
+    An asset in two systems is listed in full under both, so key assets
+    by id when counting or caching them. `unassigned_assets` lists the
+    assets in no system; it is empty when the request filtered by
+    system_ids, since the response is then not the whole building.
+    """
+    proj_id: int
+    currency: str
+    systems: list[System]
+    unassigned_assets: list[Asset] = field(default_factory=list)
+
+    def __iter__(self):
+        return iter(self.systems)
+
+    def __getitem__(self, i):
+        return self.systems[i]
+
+    def __len__(self):
+        return len(self.systems)
+
+    def system(self, id):
+        """Lookup a system by id.
+
+        Args:
+            id: system id string
+
+        Returns:
+            System or None if not found
+        """
+        for s in self.systems:
+            if s.id == id:
+                return s
+        return None
+
+    def asset(self, id):
+        """Lookup an asset by id, in any system or unassigned.
+
+        Args:
+            id: asset id string
+
+        Returns:
+            Asset or None if not found
+        """
+        for s in self.systems:
+            a = s.asset(id)
+            if a is not None:
+                return a
+        for a in self.unassigned_assets:
+            if a.id == id:
+                return a
+        return None
+
+    @classmethod
+    def _from_dict(cls, d):
+        return cls(
+            proj_id=d["proj_id"],
+            currency=d["currency"],
+            systems=[System._from_dict(s) for s in d["systems"]],
+            unassigned_assets=[
+                Asset._from_dict(a) for a in d.get("unassigned_assets", [])
+            ],
         )
 
 #############################################################################
@@ -1612,7 +1755,7 @@ class TypedefProp:
 @dataclass
 class Typedef:
     """Response from a typedef endpoint: the types and props for one kind
-    of entity (zones, spaces, assets, or points).
+    of entity (zones, spaces, systems, assets, or points).
 
     Only valid types are listed; deprecated types are omitted.
     """

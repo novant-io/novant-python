@@ -16,6 +16,7 @@ from novant.models import (
     Asset, AssetList,
     Space, SpaceList,
     Zone, ZoneList,
+    System, SystemList,
     Source, SourceList,
     SourceMap, SourceMapList, SourceMapPoint,
     Point, PointList,
@@ -75,6 +76,40 @@ def test_zones(client, proj_id):
         assert isinstance(z.id, str)
         assert isinstance(z.name, str)
         assert isinstance(z.type, str)
+
+
+def test_systems(client, proj_id):
+    res = client.systems()
+    assert isinstance(res, SystemList)
+    assert res.proj_id == proj_id
+    assert isinstance(res.currency, str)
+    for s in res:
+        assert isinstance(s, System)
+        assert isinstance(s.id, str)
+        assert s.id.startswith("sys.")
+        assert isinstance(s.name, str)
+        assert isinstance(s.type, str)
+        assert isinstance(s.props, dict)
+        for a in s:
+            assert isinstance(a, Asset)
+            assert s.id in a.parent_system_ids
+    for a in res.unassigned_assets:
+        assert isinstance(a, Asset)
+        assert a.parent_system_ids == []
+
+    # whole building: every asset is in a system or unassigned
+    ids = {a.id for s in res for a in s} | {a.id for a in res.unassigned_assets}
+    assert ids == {a.id for a in client.assets()}
+
+
+def test_systems_filter(client, proj_id):
+    systems = client.systems()
+    if len(systems) == 0:
+        pytest.skip("test project has no systems")
+    first = systems[0].id
+    res = client.systems(system_ids=[first])
+    assert [s.id for s in res] == [first]
+    assert res.unassigned_assets == []
 
 
 def test_sources(client, proj_id):
@@ -254,7 +289,7 @@ def test_explorer_points(client, proj_id):
         assert isinstance(p.addr, str)
 
 
-@pytest.mark.parametrize("kind", ["zones", "spaces", "assets", "points"])
+@pytest.mark.parametrize("kind", ["zones", "spaces", "systems", "assets", "points"])
 def test_typedef(client, kind):
     res = getattr(client, f"typedef_{kind}")()
     assert isinstance(res, Typedef)

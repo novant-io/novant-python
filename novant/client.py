@@ -29,6 +29,7 @@ from .models import (
     SourceList,
     SourceMapList,
     SpaceList,
+    SystemList,
     TrendData,
     Typedef,
     ValueList,
@@ -107,6 +108,14 @@ class NovantClient:
         """
         return Typedef._from_dict(self._get("/typedef/spaces"))
 
+    def typedef_systems(self):
+        """List system types and props from the global type registry.
+
+        Returns:
+            Typedef
+        """
+        return Typedef._from_dict(self._get("/typedef/systems"))
+
     def typedef_assets(self):
         """List asset types and props from the global type registry.
 
@@ -175,6 +184,30 @@ class NovantClient:
         if space_ids is not None:
             params["space_ids"] = ",".join(space_ids)
         return SpaceList._from_dict(self._get("/spaces", params))
+
+    ######
+    # Systems
+    ######
+
+    def systems(self, system_ids=None, proj_id=None):
+        """List systems for this project, each with its full assets.
+
+        With no system_ids this is the whole building: every system, plus
+        the assets in no system in `unassigned_assets`, so there is no
+        need to also call assets(). With system_ids, only those systems
+        are returned and `unassigned_assets` is empty.
+
+        Args:
+            system_ids: optional list of system id strings to filter
+            proj_id: project id; required for org keys unless set on the client
+
+        Returns:
+            SystemList
+        """
+        params = self._proj_params(proj_id)
+        if system_ids is not None:
+            params["system_ids"] = ",".join(system_ids)
+        return SystemList._from_dict(self._get("/systems", params))
 
     ######
     # Zones
@@ -703,6 +736,24 @@ class NovantClient:
         """
         params = self._proj_params(proj_id)
         return self._post_csv("/import/spaces", csv_data, params)
+
+    def import_systems(self, csv_data, proj_id=None):
+        """Import systems from CSV data.
+
+        Import systems before the assets and spaces that refer to them.
+        `@` ids only resolve within one file, so an assets or spaces file
+        must use the real "sys.<n>" ids, i.e. in parent_system_ids or
+        fed_by_system_ids.
+
+        Args:
+            csv_data: CSV string content
+            proj_id: project id; required for org keys unless set on the client
+
+        Returns:
+            dict with status
+        """
+        params = self._proj_params(proj_id)
+        return self._post_csv("/import/systems", csv_data, params)
 
     def import_assets(self, csv_data, proj_id=None):
         """Import assets from CSV data.

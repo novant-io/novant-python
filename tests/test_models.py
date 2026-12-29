@@ -9,7 +9,7 @@
 from novant import NovantClient
 from novant.models import (
     OrgProject, Point, PointValue, Project, Source, Space, Asset, Zone,
-    EnumState, SourceMapList,
+    EnumState, SourceMapList, System, SystemList,
 )
 
 
@@ -185,15 +185,127 @@ def test_space_parent_zone_ids():
     assert s.fed_by_asset_ids == ["a.3"]
 
 
+def test_space_fed_by_system_ids():
+    s = Space._from_dict({"id": "sp.79", "name": "Lobby", "type": "room",
+                          "fed_by_system_ids": ["sys.1"]})
+    assert s.fed_by_system_ids == ["sys.1"]
+    s = Space._from_dict({"id": "sp.2", "name": "Room 101", "type": "room"})
+    assert s.fed_by_system_ids == []
+
+
 def test_asset_relationships():
     a = Asset._from_dict({
         "id": "a.3", "name": "VAV-1", "type": "vav",
         "parent_space_id": "sp.2", "parent_zone_ids": ["z.1"],
-        "fed_by_asset_ids": ["a.1"],
+        "parent_system_ids": ["sys.4"],
+        "fed_by_asset_ids": ["a.1"], "fed_by_system_ids": ["sys.1"],
     })
     assert a.parent_space_id == "sp.2"
     assert a.parent_zone_ids == ["z.1"]
+    assert a.parent_system_ids == ["sys.4"]
     assert a.fed_by_asset_ids == ["a.1"]
+    assert a.fed_by_system_ids == ["sys.1"]
+
+
+def test_asset_systems_missing_default_empty():
+    a = Asset._from_dict({"id": "a.3", "name": "VAV-1", "type": "vav"})
+    assert a.parent_system_ids == []
+    assert a.fed_by_system_ids == []
+
+
+# trimmed from the STM sample in the systems spec
+SYSTEMS = {
+    "proj_id": 56714,
+    "currency": "USD",
+    "systems": [
+        {
+            "id": "sys.1", "name": "Hot Water", "type": "water",
+            "feeds_system_ids": ["sys.4"],
+            "feeds_space_ids": ["sp.79"],
+            "props": {"fluid_loop": "hot_water"},
+            "ontology": {"brick": "Hot_Water_System",
+                         "haystack": "hot,water,system"},
+            "assets": [
+                {"id": "a.35", "name": "L-HWP-1", "type": "mech.pump",
+                 "parent_system_ids": ["sys.1"],
+                 "fed_by_asset_ids": ["a.34"], "props": {},
+                 "ontology": {"brick": "Pump"}},
+                {"id": "a.50", "name": "L-HRC-1", "type": "mech.chiller",
+                 "parent_system_ids": ["sys.1", "sys.4"], "props": {},
+                 "ontology": {"brick": "Chiller"}},
+            ],
+        },
+        {
+            "id": "sys.4", "name": "L-AC-1", "type": "air",
+            "fed_by_system_ids": ["sys.1"],
+            "props": {},
+            "ontology": {"brick": "Air_System", "haystack": "air,system"},
+            "assets": [
+                {"id": "a.50", "name": "L-HRC-1", "type": "mech.chiller",
+                 "parent_system_ids": ["sys.1", "sys.4"], "props": {},
+                 "ontology": {"brick": "Chiller"}},
+            ],
+        },
+        {
+            "id": "sys.9", "name": "District Steam", "type": "steam",
+            "props": {}, "ontology": {"brick": "Steam_System"},
+            "assets": [],
+        },
+    ],
+    "unassigned_assets": [
+        {"id": "a.44", "name": "L-RA-1", "type": "mech.duct",
+         "props": {"air_stream": "return"}, "ontology": {"brick": "Duct"}},
+    ],
+}
+
+
+def test_systems_request():
+    captured = {}
+    _client(SYSTEMS, captured).systems(system_ids=["sys.1", "sys.4"])
+    assert captured["path"] == "/systems"
+    assert captured["params"] == {"system_ids": "sys.1,sys.4"}
+
+
+def test_systems_parse():
+    res = _client(SYSTEMS).systems()
+    assert isinstance(res, SystemList)
+    assert res.proj_id == 56714
+    assert res.currency == "USD"
+    assert len(res) == 3
+
+    hw = res.system("sys.1")
+    assert isinstance(hw, System)
+    assert hw.name == "Hot Water"
+    assert hw.type == "water"
+    assert hw.props == {"fluid_loop": "hot_water"}
+    assert hw.ontology.brick == "Hot_Water_System"
+    assert hw.feeds_system_ids == ["sys.4"]
+    assert hw.feeds_space_ids == ["sp.79"]
+    assert hw.fed_by_system_ids == []
+    assert len(hw) == 2
+    assert isinstance(hw[0], Asset)
+    assert hw.asset("a.35").fed_by_asset_ids == ["a.34"]
+    assert hw.asset("a.44") is None
+
+    ac = res.system("sys.4")
+    assert ac.fed_by_system_ids == ["sys.1"]
+    assert ac.feeds_system_ids == []
+    assert res.system("nope") is None
+
+    # a system may have no assets
+    assert len(res.system("sys.9")) == 0
+
+    # asset lookup spans systems and unassigned
+    assert res.asset("a.50").parent_system_ids == ["sys.1", "sys.4"]
+    assert res.asset("a.44").name == "L-RA-1"
+    assert res.asset("nope") is None
+    assert [a.id for a in res.unassigned_assets] == ["a.44"]
+
+
+def test_systems_filtered_omits_unassigned():
+    resp = {k: v for k, v in SYSTEMS.items() if k != "unassigned_assets"}
+    res = _client(resp).systems(system_ids=["sys.1"])
+    assert res.unassigned_assets == []
 
 
 def test_zone_parent_zone_id():

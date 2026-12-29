@@ -27,6 +27,10 @@ print(proj.access)      # "read", "edit", or "control"
 for asset in client.assets():
     print(asset.name, asset.type)
 
+# List systems and their assets
+for system in client.systems():
+    print(system.name, system.type, [a.name for a in system])
+
 # List source maps and their points
 for m in client.source_maps():
     print(m.id, m.name, m.num_bound, len(m.points))
