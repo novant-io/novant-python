@@ -1,6 +1,8 @@
 # Changelog
 
-## Version 0.16 (working)
+## Version 0.17 (working)
+
+## Version 0.16 (29-Dec-2026)
 * Add `systems` to list systems, each with its full assets, plus the
   assets in no system as `unassigned_assets`; filter with `system_ids`
 * Add `typedef_systems` to list system types and props
